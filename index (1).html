@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Udta Panchhi</title>
+<style>
+html,body{margin:0;height:100%;background:#111;display:flex;align-items:center;justify-content:center}
+canvas{height:100%;max-width:100%;object-fit:contain;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="360" height="640"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let y,v,pipes,score,state='start',t,best=0,last=0,acc=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function reset(){y=300;v=0;pipes=[];score=0;t=0}
+function flap(e){
+  e.preventDefault();
+  if(state!=='play'){reset();state='play'}
+  v=-7;
+}
+c.addEventListener('pointerdown',flap);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)flap(e)});
+function end(){
+  state='over';best=Math.max(best,score);
+  try{localStorage.setItem('best',best)}catch(e){}
+}
+function update(){
+  if(state!=='play')return;
+  v+=0.4;y+=v;
+  if(t++%100===0)pipes.push({x:360,top:60+Math.random()*320,done:false});
+  for(const p of pipes){
+    p.x-=2.4;
+    if(p.x<104&&p.x+60>76&&(y-12<p.top||y+12>p.top+165))end();
+    if(!p.done&&p.x+60<76){p.done=true;score++}
+  }
+  pipes=pipes.filter(p=>p.x>-60);
+  if(y>568||y<0)end();
+}
+function text(s,py,size){
+  x.font='bold '+size+'px sans-serif';x.textAlign='center';
+  x.lineWidth=4;x.strokeStyle='#000';x.strokeText(s,180,py);
+  x.fillStyle='#fff';x.fillText(s,180,py);
+}
+function draw(){
+  x.fillStyle='#6ec6ff';x.fillRect(0,0,360,640);
+  x.fillStyle='#2e9e44';
+  for(const p of pipes){x.fillRect(p.x,0,60,p.top);x.fillRect(p.x,p.top+165,60,640)}
+  x.fillStyle='#b9874f';x.fillRect(0,580,360,60);
+  x.fillStyle='#ffd33d';x.beginPath();x.arc(90,y,14,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(95,y-5,5,0,7);x.fill();
+  x.fillStyle='#000';x.beginPath();x.arc(97,y-5,2,0,7);x.fill();
+  x.fillStyle='#ff7a1a';x.fillRect(101,y,11,6);
+  if(state==='play')text(score,70,48);
+  if(state==='start'){text('Udta Panchhi',200,38);text('Tap to start',390,24)}
+  if(state==='over'){text('Game Over',200,42);text('Score: '+score+'  Best: '+best,260,22);text('Tap to restart',390,24)}
+}
+function loop(now){
+  acc+=Math.min(now-last,100);last=now;
+  while(acc>=16.67){update();acc-=16.67}
+  draw();requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
